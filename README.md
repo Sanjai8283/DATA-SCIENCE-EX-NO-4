@@ -37,205 +37,159 @@ The feature selection techniques used are:
 # CODING AND OUTPUT:
 
 ```
-
-!pip install scikit-learn -q
-
-from google.colab import files
-import pandas as pd
 import numpy as np
-
+import pandas as pd
 from sklearn.preprocessing import StandardScaler, MinMaxScaler, MaxAbsScaler, RobustScaler
-from sklearn.feature_selection import SelectKBest, mutual_info_classif
-from sklearn.feature_selection import RFE, SelectFromModel
-from sklearn.ensemble import RandomForestClassifier
-
-uploaded = files.upload()
-
-df = pd.read_csv("bmi.csv")
-
+df = pd.read_csv("bmi.csv")  
 print("Original Dataset:")
-display(df)
-
-df = df.dropna()
-df = df.drop_duplicates()
-
-print("Cleaned Dataset:")
-display(df)
-
-print("Missing Values:")
-print(df.isnull().sum())
-
-df = pd.get_dummies(df, columns=['Gender'], drop_first=True, dtype=int)
-
-X = df.drop('Index', axis=1)
-y = df['Index']
-
-numeric_columns = ['Height', 'Weight']
-
-scalers = {
-    'StandardScaler': StandardScaler(),
-    'MinMaxScaler': MinMaxScaler(),
-    'MaxAbsScaler': MaxAbsScaler(),
-    'RobustScaler': RobustScaler()
-}
-
-scaled_data = pd.DataFrame(index=df.index)
-
-for name, scaler in scalers.items():
-    scaled_values = scaler.fit_transform(X[numeric_columns])
-    scaled_df = pd.DataFrame(
-        scaled_values,
-        columns=[col + '_' + name for col in numeric_columns],
-        index=df.index
-    )
-    scaled_data = pd.concat([scaled_data, scaled_df], axis=1)
-
-print("Standard Scaler:")
-display(scaled_data.filter(like='StandardScaler').head())
-
-print("MinMaxScaler:")
-display(scaled_data.filter(like='MinMaxScaler').head())
-
-print("Maximum Absolute Scaling:")
-display(scaled_data.filter(like='MaxAbsScaler').head())
-
-print("RobustScaler:")
-display(scaled_data.filter(like='RobustScaler').head())
-
-final_scaled = pd.concat(
-    [df, scaled_data],
-    axis=1
-)
-
-print("Final Feature Scaled Dataset:")
-display(final_scaled.head())
-
-X_scaled = pd.DataFrame(
-    StandardScaler().fit_transform(X),
-    columns=X.columns,
-    index=X.index
-)
-
-filter_selector = SelectKBest(
-    score_func=mutual_info_classif,
-    k=2
-)
-
-filter_selector.fit(X_scaled, y)
-
-filter_features = X.columns[filter_selector.get_support()]
-
-print("Filter Method Selected Features:")
-print(list(filter_features))
-
-filter_scores = pd.DataFrame({
-    'Feature': X.columns,
-    'Score': filter_selector.scores_
-})
-
-print("Filter Method Scores:")
-display(filter_scores)
-
-model = RandomForestClassifier(
-    n_estimators=100,
-    random_state=42
-)
-
-rfe = RFE(
-    estimator=model,
-    n_features_to_select=2
-)
-
-rfe.fit(X_scaled, y)
-
-wrapper_features = X.columns[rfe.support_]
-
-print("Wrapper Method Selected Features:")
-print(list(wrapper_features))
-
-wrapper_results = pd.DataFrame({
-    'Feature': X.columns,
-    'Ranking': rfe.ranking_
-})
-
-display(wrapper_results)
-
-embedded_model = RandomForestClassifier(
-    n_estimators=100,
-    random_state=42
-)
-
-embedded_model.fit(X_scaled, y)
-
-embedded_selector = SelectFromModel(
-    embedded_model,
-    threshold=-np.inf,
-    max_features=2
-)
-
-embedded_selector.fit(X_scaled, y)
-
-embedded_features = X.columns[embedded_selector.get_support()]
-
-print("Embedded Method Selected Features:")
-print(list(embedded_features))
-
-embedded_results = pd.DataFrame({
-    'Feature': X.columns,
-    'Importance': embedded_model.feature_importances_
-})
-
-display(embedded_results)
-
-selection_summary = pd.DataFrame({
-    'Method': ['Filter Method', 'Wrapper Method', 'Embedded Method'],
-    'Selected Features': [
-        ', '.join(filter_features),
-        ', '.join(wrapper_features),
-        ', '.join(embedded_features)
-    ]
-})
-
-print("Feature Selection Summary:")
-display(selection_summary)
-
-final_scaled.to_csv("BMI_Feature_Scaling.csv", index=False)
-
-selection_summary.to_csv("BMI_Feature_Selection.csv", index=False)
-
-print("Feature Scaling and Feature Selection Completed Successfully.")
-
-files.download("BMI_Feature_Scaling.csv")
-files.download("BMI_Feature_Selection.csv")
-
+print(df.head())
 ```
 
-![alt text](image.png)
+<img width="277" height="143" alt="Screenshot 2026-11-25 152454" src="https://github.com/user-attachments/assets/dce2c1f7-be54-499e-a933-89ece2811e71" />
 
-![alt text](image-1.png)
+```
+df = df.dropna()
+df_std = df.copy()
+scaler_std = StandardScaler()
+df_std[['Height', 'Weight']] = scaler_std.fit_transform(df_std[['Height', 'Weight']])
+print("\nStandard Scaled Data:")
+print(df_std.head())
+```
 
-![alt text](image-2.png)
+<img width="290" height="137" alt="Screenshot 2026-11-25 152511" src="https://github.com/user-attachments/assets/af604cce-db02-4a11-8c48-c5bca6deb601" />
 
-![alt text](image-3.png)
+```
+df_minmax = df.copy()
+scaler_minmax = MinMaxScaler()
+df_minmax[['Height', 'Weight']] = scaler_minmax.fit_transform(df_minmax[['Height', 'Weight']])
 
-![alt text](image-4.png)
+print("\nMin-Max Scaled Data:")
+print(df_minmax.head())
+```
 
-![alt text](image-5.png)
+<img width="313" height="141" alt="Screenshot 2026-11-25 152521" src="https://github.com/user-attachments/assets/f41c905f-92e8-453d-8162-2b7a1cd803d2" />
 
+
+```
+df_maxabs = df.copy()
+scaler_maxabs = MaxAbsScaler()
+df_maxabs[['Height', 'Weight']] = scaler_maxabs.fit_transform(df_maxabs[['Height', 'Weight']])
+print("\nMaxAbs Scaled Data:")
+print(df_maxabs.head())
+```
+
+<img width="342" height="142" alt="Screenshot 2026-11-25 152529" src="https://github.com/user-attachments/assets/6cd6eaa8-952b-4cbf-a324-8ba3e9770168" />
+
+```
+df_robust = df.copy()
+scaler_robust = RobustScaler()
+df_robust[['Height', 'Weight']] = scaler_robust.fit_transform(df_robust[['Height', 'Weight']])
+
+print("\nRobust Scaled Data:")
+print(df_robust.head())
+print("\nFeature Scaling Completed Successfully.")
+```
+
+<img width="330" height="167" alt="Screenshot 2026-11-25 152537" src="https://github.com/user-attachments/assets/f9502faa-258f-4116-93f5-ea3b1b2dd148" />
+
+```
+import numpy as np
+import pandas as pd
+from sklearn.feature_selection import SelectKBest, chi2, f_classif, RFE, SelectFromModel
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import MinMaxScaler
+from sklearn.metrics import accuracy_score
+df = pd.read_csv("income(1) (1).csv")
+print("Dataset Preview:")
+print(df.head())
+```
+
+<img width="617" height="378" alt="Screenshot 2026-11-25 152549" src="https://github.com/user-attachments/assets/73a171c7-594f-4f50-80f2-062b02abb5be" />
+
+```
+categorical_columns = ['JobType', 'EdType', 'maritalstatus', 'occupation',
+                       'relationship', 'race', 'gender', 'nativecountry']
+
+df[categorical_columns] = df[categorical_columns].astype('category').apply(lambda x: x.cat.codes)
+if df['SalStat'].dtype == 'object':
+    df['SalStat'] = df['SalStat'].astype('category').cat.codes
+X = df.drop(columns=['SalStat'])
+y = df['SalStat']
+
+scaler = MinMaxScaler()
+X_scaled = scaler.fit_transform(X)
+
+selector_chi2 = SelectKBest(score_func=chi2, k=6)
+selector_chi2.fit(X_scaled, y)
+selected_features_chi2 = X.columns[selector_chi2.get_support()]
+print("\nChi-Square Selected:", list(selected_features_chi2))
+
+selector_anova = SelectKBest(score_func=f_classif, k=5)
+selector_anova.fit(X, y)
+selected_features_anova = X.columns[selector_anova.get_support()]
+print("\nANOVA Selected:", list(selected_features_anova))
+
+logreg = LogisticRegression(max_iter=1000)
+rfe = RFE(estimator=logreg, n_features_to_select=6)
+rfe.fit(X, y)
+selected_features_rfe = X.columns[rfe.support_]
+print("\nRFE Selected:", list(selected_features_rfe))
+```
+
+<img width="1026" height="61" alt="Screenshot 2026-11-25 152613" src="https://github.com/user-attachments/assets/d345e30a-6f41-4e9c-87ed-75bb9bcbf679" />
+<img width="751" height="41" alt="Screenshot 2026-11-25 152623" src="https://github.com/user-attachments/assets/cf849f9c-7067-484f-a90c-f47a3b5ae672" />
+
+```
+model = RandomForestClassifier(n_estimators=100, random_state=42)
+model.fit(X, y)
+embedded_selector = SelectFromModel(model, threshold='median')
+embedded_selector.fit(X, y)
+selected_features_embedded = X.columns[embedded_selector.get_support()]
+print("\nEmbedded Method Selected:", list(selected_features_embedded))
+X_train, X_test, y_train, y_test = train_test_split(
+    X[selected_features_embedded], y,
+    test_size=0.2,
+    random_state=42
+)
+model.fit(X_train, y_train)
+y_pred = model.predict(X_test)
+accuracy = accuracy_score(y_test, y_pred)
+print("\nModel Accuracy (Embedded Method):", accuracy)
+```
+
+<img width="887" height="80" alt="Screenshot 2026-11-25 152632" src="https://github.com/user-attachments/assets/8e855036-39da-433d-8f54-84aae36cee2c" />
+
+
+# Summary:
+
+**1. Data Preprocessing**
+- Learned how to read the dataset using Pandas.
+- Understood how to clean and prepare the data.
+- Learned to handle categorical and numerical features.
+
+**2. Feature Scaling**
+- Learned Standard Scaler and MinMax Scaler.
+- Understood Maximum Absolute Scaling.
+- Learned Robust Scaler to scale data using median and interquartile range.
+
+**3. Feature Selection**
+- Understood the importance of selecting important features.
+- Learned Filter Method, Wrapper Method and Embedded Method.
+- Practiced selecting useful features from the dataset.
+
+**4. Feature Selection Techniques**
+- Learned Chi-Square and ANOVA methods.
+- Understood Recursive Feature Elimination (RFE).
+- Learned feature selection using Random Forest.
+
+**5. Model Evaluation**
+- Learned to split the dataset into training and testing data.
+- Understood how to build a Random Forest Classification model.
+- Learned to check model accuracy.
+
+**Conclusion:** Learned how to perform Feature Scaling and Feature Selection using Python to improve data quality and model performance. .p.pdf
 # RESULT:
 
-Thus, Feature Scaling techniques such as StandardScaler, MinMaxScaler, Maximum Absolute Scaling and RobustScaler were successfully applied. Feature Selection techniques such as Filter, Wrapper and Embedded methods were performed, and the processed datasets were saved as CSV files.
-
-# SUMMARY:
-
-In this experiment, I learned how to perform Feature Scaling and Feature Selection using Python, Pandas, and Scikit-learn. Feature Scaling techniques such as StandardScaler, MinMaxScaler, Maximum Absolute Scaling, and RobustScaler were applied to normalize numerical features.
-
-Feature Selection was performed using Filter Method (SelectKBest), Wrapper Method (RFE), and Embedded Method (Random Forest Feature Importance) to identify the most important features.
-
-Finally, the processed datasets were saved using df.to_csv() and downloaded using Google Colab's files.download() function.
-
-Libraries Used:
-- Pandas: Data loading, cleaning, and manipulation.
-- NumPy: Numerical operations.
-- Scikit-learn: Feature Scaling and Feature Selection.
-- Google Colab Files: Uploading and downloading datasets.
+       Thus the Feature Scaling and selection Executed successfully.
